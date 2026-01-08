@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Mail: Real-Time Temporary Access</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons for professional-looking symbols -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Schema.org Structured Data for Google (Person) -->
+    <script type="application/ld+json">
+    {
+      "@context": "http://schema.org",
+      "@type": "Person",
+      "name": "Ethan Anyam",
+      "jobTitle": "Game Developer, Animator, and Web Creator",
+      "url": "https://ethananyam.com", 
+      "image": "https://placehold.co/100x100/3b82f6/white?text=EA",
+      "description": "Creator of games, animations, and web projects designed to share creativity and fun with the world. Loves experimenting with coding, designing, and storytelling in digital spaces.",
+      "sameAs": [
+        "https://noirmail.vercel.app"
+      ]
+    }
+    </script>
+    
+    <style>
+        /* Define a cinematic, deep space background */
+        body {
+            background: #0d1117; /* Dark charcoal/near black */
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom gradient for a "cinematic/expensive" look */
+        .cinematic-gradient {
+            background-image: linear-gradient(135deg, #1f2937 0%, #0d1117 100%);
+            border: 1px solid rgba(59, 130, 246, 0.2); /* Subtle blue border */
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5), 0 10px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Custom styles for the interactive, glowing button effect */
+        .cinematic-button {
+            background-image: linear-gradient(45deg, #3b82f6 0%, #10b981 100%); /* Blue to Teal gradient */
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .cinematic-button:hover {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.7), 0 0 40px rgba(16, 185, 129, 0.5);
+            transform: scale(1.03) translateY(-1px);
+            opacity: 1;
+        }
+        
+        .cinematic-button:active {
+            transform: scale(0.98);
+        }
+
+        /* Style for the email display box */
+        .email-display-box {
+            background: rgba(30, 41, 59, 0.8); /* Dark glass effect */
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+        }
+
+        /* Style the input to look integrated */
+        #rename-input {
+            color: white;
+            background: rgba(0,0,0,0.1);
+            border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+            transition: border-bottom-color 0.2s;
+        }
+        #rename-input:focus {
+            border-bottom-color: #3b82f6;
+        }
+        
+        /* Ensure smooth transition on hover for list items */
+        .email-item {
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .email-item:hover {
+            background-color: rgba(59, 130, 246, 0.1);
+            transform: translateX(5px);
+        }
+
+        /* Animation for polling status */
+        @keyframes scanPulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        #polling-status {
+            animation: scanPulse 1.5s infinite alternate;
+        }
+        
+        /* Modal specific styles for the About popup */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85); /* Darker overlay */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            transition: opacity 0.3s;
+        }
+        .modal-content-card {
+            max-width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: fadeInScale 0.3s ease-out;
+        }
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen p-4 md:p-8">
+
+    <!-- Main Application Container -->
+    <div id="app" class="max-w-6xl mx-auto">
+        
+        <!-- Header: Cinematic Logo and Title -->
+        <header class="text-center py-8 mb-10 border-b border-gray-700/50 flex flex-col items-center">
+            <div class="flex items-center justify-center">
+                <div class="text-4xl md:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-teal-400">
+                    <i data-lucide="shield" class="inline-block w-10 h-10 mr-2 text-blue-500"></i> Nexus Mail
+                </div>
+                <!-- About Button -->
+                <button id="about-btn" class="ml-4 p-2 rounded-full text-gray-400 hover:text-white hover:bg-gray-700 transition-colors" title="About Ethan Anyam & This Website">
+                    <i data-lucide="info" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <p class="text-gray-400 mt-2 text-lg italic">Disposable Email Service with Real-Time Inbox</p>
+        </header>
+
+        <!-- Main Content Grid -->
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Panel: Email Management (lg:col-span-2) -->
+            <div class="lg:col-span-2 space-y-8">
+                
+                <!-- Section 1: Email Generator and Display -->
+                <section class="cinematic-gradient p-6 rounded-2xl">
+                    <h2 class="text-2xl font-semibold mb-4 flex items-center">
+                        <i data-lucide="mail-check" class="w-6 h-6 mr-2 text-teal-400"></i> Active Address
+                    </h2>
+                    
+                    <!-- Status Message Box -->
+                    <div id="status-message" class="p-3 mb-4 rounded-xl text-center font-semibold transition-all duration-300 transform scale-y-0 h-0 overflow-hidden" style="transform-origin: top;">
+                        <!-- Message appears here -->
+                    </div>
+
+                    <!-- Email Display Container -->
+                    <div id="email-container" class="email-display-box text-xl md:text-2xl font-mono p-4 rounded-lg">
+                        
+                        <!-- View Mode (Default) -->
+                        <div id="view-mode" class="flex justify-between items-center break-all transition-opacity duration-300">
+                            <span id="current-email" class="truncate font-bold">Initializing...</span>
+                            <div class="flex items-center ml-4 space-x-2">
+                                <button id="settings-btn" class="p-2 rounded-full text-blue-400 hover:bg-gray-700 transition-colors" title="Generate Custom Address">
+                                    <i data-lucide="settings" class="w-5 h-5"></i>
+                                </button>
+                                <button id="copy-btn" class="p-2 rounded-full text-white cinematic-button flex items-center" title="Copy Address">
+                                    <i data-lucide="copy" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Rename Mode (Hidden by default) -->
+                        <div id="rename-mode" class="flex flex-col items-start transition-opacity duration-300 opacity-0 hidden">
+                            <label for="rename-input" class="text-sm text-gray-400 mb-1">New Username (Current address will be deleted):</label>
+                            <div class="w-full flex items-center mb-3">
+                                <input type="text" id="rename-input" class="bg-transparent border-b border-gray-600 focus:border-blue-500 text-white w-full p-0 py-1 transition-colors outline-none text-xl md:text-2xl font-mono" placeholder="custom-username" />
+                                <span id="domain-display" class="text-gray-400 ml-1"></span>
+                            </div>
+                            <div class="w-full flex justify-end items-center space-x-3 pt-2">
+                                <button id="cancel-rename-btn" class="py-2 px-4 rounded-xl text-sm font-bold text-gray-400 bg-gray-700 hover:bg-gray-600 transition-colors">
+                                    Cancel
+                                </button>
+                                <button id="apply-rename-btn" class="py-2 px-4 rounded-xl text-sm font-bold text-white cinematic-button shadow-md">
+                                    <i data-lucide="zap" class="inline-block w-4 h-4 mr-1"></i> Create New
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Primary Actions and Polling Status -->
+                    <div class="mt-6 flex flex-col sm:flex-row gap-4">
+                        <button id="new-btn" class="flex-1 py-3 px-6 rounded-xl text-lg font-bold text-white cinematic-button shadow-xl">
+                            <i data-lucide="plus-circle" class="inline-block w-5 h-5 mr-2"></i> Generate Random Email
+                        </button>
+                        <button id="refresh-btn" class="py-3 px-6 rounded-xl text-lg font-bold text-white cinematic-button shadow-xl">
+                            <i data-lucide="refresh-cw" class="inline-block w-5 h-5 mr-2"></i> Manual Refresh
+                        </button>
+                    </div>
+
+                    <p id="polling-status" class="text-xs text-center mt-4 text-teal-400 flex items-center justify-center">
+                        <i data-lucide="scan" class="w-4 h-4 mr-1" id="polling-status"></i> Polling disabled. Creating account...
+                    </p>
+                    
+                </section>
+
+                <!-- Section 2: Inbox -->
+                <section class="cinematic-gradient p-6 rounded-2xl">
+                    <h2 class="text-2xl font-semibold mb-4 flex items-center">
+                        <i data-lucide="inbox" class="w-6 h-6 mr-2 text-blue-400"></i> Inbox
+                    </h2>
+                    
+                    <div id="inbox-list" class="min-h-[250px] max-h-[500px] overflow-y-auto space-y-2 pr-2">
+                        <!-- Email list items will be injected here -->
+                        <p id="inbox-placeholder" class="text-gray-500 text-center py-10">Waiting for a new message...</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Panel: Email Viewer -->
+            <div class="lg:col-span-1">
+                <section id="email-viewer-card" class="cinematic-gradient p-6 rounded-2xl sticky top-8 min-h-[500px] flex flex-col">
+                    <h2 class="text-2xl font-semibold mb-4 flex items-center">
+                        <i data-lucide="file-text" class="w-6 h-6 mr-2 text-amber-400"></i> Message Viewer
+                    </h2>
+                    
+                    <div id="email-viewer-content" class="flex-grow flex flex-col justify-between">
+                        <div id="viewer-details" class="space-y-3 mb-4">
+                            <p class="text-gray-400 text-sm" id="viewer-from"></p>
+                            <p class="text-gray-400 text-sm" id="viewer-date"></p>
+                            <h3 class="text-xl font-bold border-b border-gray-700 pb-2" id="viewer-subject">Select an email to view its content.</h3>
+                        </div>
+                        <div id="viewer-body" class="flex-grow overflow-y-auto text-gray-300 bg-gray-800/50 p-4 rounded-lg text-sm">
+                            <p>No message selected. New emails will appear automatically every 5 seconds after the account is created.</p>
+                        </div>
+                    </div>
+                    
+                </section>
+            </div>
+            
+        </main>
+    </div>
+
+    <!-- About Modal -->
+    <div id="about-modal" class="modal-overlay hidden">
+        <div class="modal-content-card cinematic-gradient p-6 rounded-2xl w-full max-w-lg mx-4 md:mx-auto shadow-2xl">
+            
+            <!-- Modal Header -->
+            <div class="flex justify-between items-start border-b border-gray-700 pb-3 mb-4">
+                <h1 class="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-teal-400 flex items-center">
+                    <i data-lucide="user" class="w-7 h-7 mr-2"></i> About
+                </h1>
+                <button id="close-about-btn" class="text-gray-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <!-- Modal Body -->
+            <div class="text-gray-300 space-y-6">
+                
+                <!-- 1. Website Information -->
+                <section class="border-b border-gray-700 pb-4">
+                    <h3 class="text-2xl font-semibold mb-2 text-teal-400">Nexus Mail</h3>
+                    <p class="text-sm text-gray-400 mb-4">
+                        This site, aptly named <span class="text-white font-mono">Nexus Mail</span> (which is part of Ethan's Website), serves as a showcase for Ethan Anyam’s diverse range of projects, including games, animations, and various creative web works. This particular instance features the "Nexus Mail" disposable email service as a utility demonstration.
+                    </p>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <p><span class="font-semibold text-white">Version:</span> 2.0.0</p>
+                        <p><span class="font-semibold text-white">Creator:</span> Ethan Anyam</p>
+                        <p><span class="font-semibold text-white">Created:</span> September 2024</p>
+                        <p><span class="font-semibold text-white">Last Updated:</span> January 7, 2026</p>
+                    </div>
+                </section>
+
+                <!-- 2. Personal Bio -->
+                <div class="space-y-4 pt-2">
+                    <!-- Profile/Logo -->
+                    <div class="flex items-center space-x-4">
+                        <img src="https://placehold.co/80x80/3b82f6/white?text=EA" alt="Ethan Anyam Logo" class="rounded-full border-4 border-blue-500 shadow-lg">
+                        <div>
+                            <h2 class="text-xl font-bold text-white">Ethan Anyam</h2>
+                            <p class="text-blue-300 italic">Game Developer, Animator, Web Creator</p>
+                        </div>
+                    </div>
+                    <!-- Bio -->
+                    <p class="text-lg pt-2">
+                        Hi, I’m <span class="text-white font-semibold">Ethan Anyam</span>. I create games, animations, and web projects to share creativity and fun with the world. I love experimenting with coding, designing, and storytelling in digital spaces.
+                    </p>
+                </div>
+                
+                <!-- 3. External Link -->
+                <div class="text-center pt-4 border-t border-gray-700">
+                    <a href="https://noirmail.vercel.app" target="_blank" class="text-lg font-bold text-blue-400 hover:text-blue-300 underline transition-colors flex items-center justify-center">
+                        <i data-lucide="external-link" class="w-5 h-5 mr-2"></i> For more information or to visit a temporary email tool, click here
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Mock variables removed as requested -->
+    <script type="module">
+        // --- Mail.tm API Constants ---
+        const API_BASE_URL = 'https://api.mail.tm';
+        const POLLING_INTERVAL = 5000; // 5 seconds
+        const TEMP_PASSWORD = 'TemporaryMailPassword123'; // Hardcoded secure temp password for API account creation
+
+        // --- Application State ---
+        let currentEmail = null;
+        let currentAccountId = null;
+        let authToken = null;
+        let pollingTimer = null;
+        let availableDomains = [];
+        let inbox = []; // List of mail objects (summary)
+        let isProcessing = false;
+
+        // --- DOM Elements ---
+        const currentEmailEl = document.getElementById('current-email');
+        const viewModeEl = document.getElementById('view-mode');
+        const renameModeEl = document.getElementById('rename-mode');
+        const renameInput = document.getElementById('rename-input');
+        const domainDisplayEl = document.getElementById('domain-display');
+        const statusMessageEl = document.getElementById('status-message');
+        
+        const settingsBtn = document.getElementById('settings-btn');
+        const cancelRenameBtn = document.getElementById('cancel-rename-btn');
+        const applyRenameBtn = document.getElementById('apply-rename-btn');
+        const newBtn = document.getElementById('new-btn');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const copyBtn = document.getElementById('copy-btn');
+
+        const inboxListEl = document.getElementById('inbox-list');
+        const viewerSubject = document.getElementById('viewer-subject');
+        const viewerFrom = document.getElementById('viewer-from');
+        const viewerDate = document.getElementById('viewer-date');
+        const viewerBody = document.getElementById('viewer-body');
+        const inboxPlaceholder = document.getElementById('inbox-placeholder');
+        const pollingStatus = document.getElementById('polling-status');
+        
+        // New About Modal Elements
+        const aboutBtn = document.getElementById('about-btn');
+        const aboutModal = document.getElementById('about-modal');
+        const closeAboutBtn = document.getElementById('close-about-btn');
+
+        // --- Utility Functions ---
+
+        /** Generates a random alphanumeric string. */
+        function generateRandomString(length = 10) {
+            return Math.random().toString(36).substring(2, 2 + length);
+        }
+
+        /** Handles API fetch requests with token and exponential backoff. */
+        async function apiFetch(endpoint, options = {}, retries = 3, delay = 1000) {
+            const url = `${API_BASE_URL}${endpoint}`;
+            options.headers = options.headers || {};
+            options.headers['Content-Type'] = 'application/json';
+            
+            if (authToken) {
+                options.headers['Authorization'] = `Bearer ${authToken}`;
+            }
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        const errorMessage = data.message || `API Error: ${response.statusText}`;
+                        throw new Error(errorMessage);
+                    }
+                    return data;
+                } catch (error) {
+                    if (i === retries - 1) throw error; 
+                    await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                }
+            }
+        }
+        
+        /** Displays a temporary status message using the dedicated status box. */
+        function displayStatus(message, styleClasses, duration = 3000) {
+            statusMessageEl.className = `${styleClasses} p-3 mb-4 rounded-xl text-center font-semibold transition-all duration-300`;
+            statusMessageEl.innerHTML = message;
+            statusMessageEl.style.height = 'auto';
+
+            statusMessageEl.classList.remove('scale-y-0', 'h-0', 'overflow-hidden');
+
+            setTimeout(() => {
+                statusMessageEl.classList.add('scale-y-0', 'h-0', 'overflow-hidden');
+            }, duration);
+        }
+
+        /** Formats the date string from the API. */
+        function formatApiDate(dateString) {
+            try {
+                return new Date(dateString).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + 
+                       ' (' + new Date(dateString).toLocaleDateString() + ')';
+            } catch {
+                return dateString;
+            }
+        }
+
+        /** Converts URLs in plain text to clickable anchor tags. */
+        function linkifyText(text) {
+            if (typeof text !== 'string') return text;
+            // Regex to find URLs starting with http or https. Case-insensitive and global.
+            const urlRegex = /(\b(https?):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
+            
+            return text.replace(urlRegex, function(url) {
+                return `<a href="${url}" target="_blank" class="text-blue-400 hover:text-blue-300 underline">${url}</a>`;
+            });
+        }
+
+        // --- Mail.tm API Functions ---
+
+        /** Fetches the list of available domains from Mail.tm. */
+        async function fetchAvailableDomains() {
+            try {
+                const domains = await apiFetch('/domains', { method: 'GET' });
+                if (domains && domains['hydra:member'] && domains['hydra:member'].length > 0) {
+                    availableDomains = domains['hydra:member'].filter(d => d.isActive).map(d => d.domain);
+                    console.log("Available domains:", availableDomains);
+                    return availableDomains[0]; // Return the first active domain
+                }
+                throw new Error("No active domains found.");
+            } catch (error) {
+                displayStatus(`Domain fetch failed: ${error.message}. Cannot create email.`, 'bg-red-900/70 text-red-300', 8000);
+                return null;
+            }
+        }
+
+        /** Creates a new Mail.tm account and logs in (or re-logs in). */
+        async function createAccount(username, domain) {
+            isProcessing = true;
+            stopPolling();
+            currentEmailEl.textContent = 'Connecting...';
+            pollingStatus.innerHTML = '<i data-lucide="loader" class="w-4 h-4 mr-1 animate-spin"></i> Authenticating...';
+            lucide.createIcons();
+
+            const address = `${username}@${domain}`;
+
+            try {
+                // 1. Attempt to create the account (ignoring 422 errors if it already exists)
+                await apiFetch('/accounts', {
+                    method: 'POST',
+                    body: JSON.stringify({ address, password: TEMP_PASSWORD })
+                }).catch(e => {
+                    if (e.message && e.message.includes('422')) return { status: 422 }; 
+                    throw e;
+                });
+                
+                // 2. Get Auth Token (Login)
+                const tokenData = await apiFetch('/token', {
+                    method: 'POST',
+                    body: JSON.stringify({ address, password: TEMP_PASSWORD })
+                });
+
+                authToken = tokenData.token;
+                currentEmail = address;
+                
+                // 3. Update UI and Start Polling
+                currentEmailEl.textContent = currentEmail;
+                renameInput.value = username;
+                domainDisplayEl.textContent = `@${domain}`;
+                inbox = [];
+                renderInbox();
+                
+                startPolling();
+                displayStatus(`Email address is active: ${currentEmail}`, 'bg-teal-900/70 text-teal-300', 5000);
+                return true;
+
+            } catch (error) {
+                console.error("Account creation/login error:", error);
+                displayStatus(`Failed to create/login: ${error.message || 'Check console.'}. Try generating a random one.`, 'bg-red-900/70 text-red-300', 8000);
+                currentEmailEl.textContent = 'Error during initialization.';
+                return false;
+            } finally {
+                isProcessing = false;
+            }
+        }
+        
+        /** Clears local session state when generating a new email. */
+        async function deleteCurrentAccount() {
+            // Clearing the local session is sufficient for this temporary service.
+            currentAccountId = null;
+            authToken = null;
+            currentEmail = null;
+            inbox = [];
+            viewerSubject.textContent = "Select an email to view its content.";
+            viewerFrom.textContent = "";
+            viewerDate.textContent = "";
+            viewerBody.innerHTML = '<p>No message selected. New emails will appear automatically every 5 seconds after the account is created.</p>';
+            renderInbox();
+            stopPolling();
+        }
+
+        /** Fetches messages and updates the inbox list. */
+        async function fetchMessages() {
+            if (!authToken) {
+                pollingStatus.textContent = 'Auth token missing. Cannot poll.';
+                return;
+            }
+
+            try {
+                // Fetch messages
+                const messagesData = await apiFetch('/messages?sort=-createdAt');
+                
+                if (messagesData && messagesData['hydra:member']) {
+                    const newMessages = messagesData['hydra:member'];
+                    
+                    // Filter out existing messages by ID
+                    const existingIds = new Set(inbox.map(m => m.id));
+                    const newlyArrived = newMessages.filter(m => !existingIds.has(m['@id'].split('/').pop()));
+
+                    if (newlyArrived.length > 0) {
+                        const formattedNewMail = newlyArrived.map(m => ({
+                            id: m['@id'].split('/').pop(),
+                            sender: m.from.address,
+                            subject: m.subject || "(No Subject)",
+                            intro: m.intro,
+                            date: m.createdAt,
+                            read: false // Mark as unread initially
+                        }));
+                        
+                        // Add new messages to the beginning of the inbox array
+                        inbox.push(...formattedNewMail);
+                        renderInbox();
+                        displayStatus(`Inbox updated: Received ${newlyArrived.length} new message(s)!`, 'bg-blue-900/70 text-blue-300', 3000);
+                    }
+                    
+                    pollingStatus.innerHTML = `<i data-lucide="scan" class="w-4 h-4 mr-1" id="polling-status"></i> Polling enabled (${POLLING_INTERVAL/1000}s interval). Last checked: ${new Date().toLocaleTimeString()}`;
+                    lucide.createIcons();
+                }
+            } catch (error) {
+                console.error("Polling error:", error);
+                pollingStatus.textContent = `Polling failed. Attempting reconnect...`;
+            }
+        }
+        
+        // --- Polling Control ---
+
+        /** Starts the periodic polling interval. */
+        function startPolling() {
+            stopPolling(); // Ensure no duplicates
+            pollingTimer = setInterval(fetchMessages, POLLING_INTERVAL);
+            fetchMessages(); // Run immediately on start
+            pollingStatus.innerHTML = `<i data-lucide="scan" class="w-4 h-4 mr-1" id="polling-status"></i> Polling enabled (${POLLING_INTERVAL/1000}s interval).`;
+            lucide.createIcons();
+        }
+
+        /** Stops the polling interval. */
+        function stopPolling() {
+            if (pollingTimer) {
+                clearInterval(pollingTimer);
+                pollingTimer = null;
+            }
+            pollingStatus.innerHTML = '<i data-lucide="disc-3" class="w-4 h-4 mr-1 text-red-500"></i> Polling disabled.';
+            lucide.createIcons();
+        }
+
+        // --- UI / UX Functions ---
+        
+        /** Renders the inbox list based on the current 'inbox' array. */
+        function renderInbox() {
+            inboxListEl.innerHTML = ''; 
+            
+            if (inbox.length === 0) {
+                inboxPlaceholder.classList.remove('hidden');
+                return;
+            }
+            inboxPlaceholder.classList.add('hidden');
+
+            // Sort by newest first
+            inbox.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            inbox.forEach(mail => {
+                const isUnread = !mail.read;
+                const item = document.createElement('div');
+                item.className = `email-item p-4 rounded-lg cursor-pointer flex justify-between items-center ${isUnread ? 'bg-indigo-900/40' : 'bg-gray-800/40'} hover:shadow-lg`;
+                item.innerHTML = `
+                    <div class="truncate pr-2">
+                        <p class="text-sm font-semibold ${isUnread ? 'text-white' : 'text-gray-300'} truncate">${mail.subject}</p>
+                        <p class="text-xs ${isUnread ? 'text-blue-300' : 'text-gray-400'} truncate">From: ${mail.sender}</p>
+                    </div>
+                    <span class="text-xs text-gray-500">${formatApiDate(mail.date).split(' ')[0]}</span>
+                `;
+                item.addEventListener('click', () => viewEmail(mail.id));
+                inboxListEl.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+        
+        /** Handles the full email view. */
+        async function viewEmail(id) {
+            const mailIndex = inbox.findIndex(m => m.id === id);
+            if (mailIndex === -1) return;
+            const mailSummary = inbox[mailIndex];
+
+            // Update UI with loading state
+            viewerSubject.textContent = mailSummary.subject;
+            viewerFrom.textContent = `From: <${mailSummary.sender}>`;
+            viewerDate.textContent = `Time: ${formatApiDate(mailSummary.date)}`;
+            viewerBody.innerHTML = '<div class="text-center py-10 text-blue-400"><i data-lucide="loader" class="w-6 h-6 mx-auto animate-spin"></i> Loading message content...</div>';
+            lucide.createIcons();
+
+            try {
+                const fullMail = await apiFetch(`/messages/${id}`);
+                
+                // Mark as read in local state and re-render list
+                if (!mailSummary.read) {
+                    inbox[mailIndex].read = true;
+                    renderInbox();
+                }
+                
+                let bodyContent = '';
+
+                // Prioritize HTML content
+                if (fullMail.html && typeof fullMail.html === 'string') {
+                    // Use HTML content, safely removing unnecessary tags
+                    bodyContent = fullMail.html.replace(/<\/?(html|body)>/g, '');
+                    viewerBody.classList.remove('text-sm');
+                    viewerBody.classList.add('text-xs');
+                } else if (fullMail.text && typeof fullMail.text === 'string') {
+                    // Use plain text content
+                    
+                    // 1. Linkify the text: Convert all found URLs into clickable <a> tags
+                    let plainTextContent = linkifyText(fullMail.text);
+
+                    // 2. Convert newlines to <br> to preserve line breaks in a non-<pre> container 
+                    plainTextContent = plainTextContent.replace(/\n/g, '<br>');
+
+                    // 3. Wrap in a div to apply responsive whitespace wrapping
+                    bodyContent = `<div class="whitespace-pre-wrap text-sm">${plainTextContent}</div>`;
+                    viewerBody.classList.remove('text-xs');
+                    viewerBody.classList.add('text-sm');
+
+                } else {
+                    bodyContent = '<p class="text-gray-500">The message body is empty or could not be loaded.</p>';
+                }
+                
+                // Display content
+                viewerBody.innerHTML = bodyContent;
+
+            } catch (error) {
+                viewerBody.innerHTML = `<p class="text-red-400">Error loading message body: ${error.message}</p>`;
+            }
+
+            // Scroll to the viewer on mobile for better UX
+            if (window.innerWidth < 1024) {
+                document.getElementById('email-viewer-card').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+        
+        /** Toggles the view between email display and rename input. */
+        function toggleRenameMode(show) {
+            if (isProcessing) return;
+
+            if (show) {
+                if (availableDomains.length === 0) {
+                     displayStatus("Cannot customize. No domains available.", 'bg-red-900/70 text-red-300', 4000);
+                     return;
+                }
+                viewModeEl.classList.add('hidden', 'opacity-0');
+                renameModeEl.classList.remove('hidden', 'opacity-0');
+                renameInput.focus();
+                renameInput.select();
+                displayStatus(`Creating a new address will delete the current one.`, 'bg-yellow-900/70 text-yellow-300', 5000);
+            } else {
+                viewModeEl.classList.remove('hidden', 'opacity-0');
+                renameModeEl.classList.add('hidden', 'opacity-0');
+            }
+        }
+
+        /** Main function to handle generating a random address. */
+        async function generateRandomAddress() {
+            if (isProcessing) return;
+
+            // 1. Ensure domains are loaded
+            let domain = availableDomains[0];
+            if (!domain) {
+                domain = await fetchAvailableDomains();
+                if (!domain) return;
+            }
+
+            // 2. Delete old account before creating new one
+            await deleteCurrentAccount();
+
+            // 3. Create new random account
+            const randomUser = generateRandomString(10);
+            await createAccount(randomUser, domain);
+            toggleRenameMode(false);
+        }
+
+        /** Handles custom address creation (which deletes the old one). */
+        async function setNewUsername() {
+            if (isProcessing) return;
+
+            const rawUsername = renameInput.value.trim();
+            const domain = availableDomains[0];
+
+            // Check if the username adheres to the strict rules: 3+ chars, lowercase, alphanumeric, dot, or hyphen
+            const usernamePattern = /^[a-z0-9\-\.]{3,}$/; 
+
+            if (!usernamePattern.test(rawUsername)) {
+                // *** UPDATED ERROR MESSAGE HERE ***
+                displayStatus(
+                    "Invalid username format. Rules: Must be 3+ characters, all lowercase (a-z), and can only contain letters (a-z), numbers (0-9), dots (.), or hyphens (-).", 
+                    'bg-red-900/70 text-red-300', 
+                    7000
+                );
+                return;
+            }
+            
+            const desiredUsername = rawUsername; // Since it passed validation, no further cleaning needed
+
+            if (!domain) return;
+            
+            // Delete old account before creating new one
+            await deleteCurrentAccount();
+
+            // Create the new custom account
+            const success = await createAccount(desiredUsername, domain);
+            if (success) {
+                toggleRenameMode(false);
+            }
+        }
+        
+        /** Copies the current email address to the clipboard. */
+        function copyToClipboard() {
+            if (!currentEmail) {
+                displayStatus("No email address set to copy.", 'bg-red-900/70 text-red-300', 3000);
+                return;
+            }
+
+            const el = document.createElement('textarea');
+            el.value = currentEmail;
+            document.body.appendChild(el);
+            el.select();
+            
+            try {
+                document.execCommand('copy');
+                displayStatus("Address copied to clipboard!", 'bg-blue-900/70 text-blue-300', 2000);
+                
+                // Visual feedback on the button itself
+                copyBtn.innerHTML = '<i data-lucide="check" class="w-5 h-5"></i>';
+                
+                setTimeout(() => {
+                    copyBtn.innerHTML = '<i data-lucide="copy" class="w-5 h-5"></i>';
+                    lucide.createIcons();
+                }, 1500);
+
+            } catch (err) {
+                displayStatus("Error: Could not copy text to clipboard.", 'bg-red-900/70 text-red-300', 3000);
+            } finally {
+                document.body.removeChild(el);
+            }
+        }
+
+        /** Opens the About modal. */
+        function openAboutModal() {
+            aboutModal.classList.remove('hidden');
+        }
+
+        /** Closes the About modal. */
+        function closeAboutModal() {
+            aboutModal.classList.add('hidden');
+        }
+        
+        // --- Initialization and Event Listeners ---
+        
+        window.onload = async function() {
+            
+            // 1. Attach Event Listeners
+            newBtn.addEventListener('click', generateRandomAddress);
+            refreshBtn.addEventListener('click', () => { 
+                if (!isProcessing && authToken) {
+                    fetchMessages(); // Trigger immediate check
+                    displayStatus("Manual refresh requested...", 'bg-gray-700 text-gray-300', 1000);
+                }
+            }); 
+            copyBtn.addEventListener('click', copyToClipboard);
+            settingsBtn.addEventListener('click', () => toggleRenameMode(true));
+            cancelRenameBtn.addEventListener('click', () => toggleRenameMode(false));
+            applyRenameBtn.addEventListener('click', setNewUsername);
+            
+            renameInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    setNewUsername();
+                }
+            });
+
+            // About Modal Listeners
+            aboutBtn.addEventListener('click', openAboutModal);
+            closeAboutBtn.addEventListener('click', closeAboutModal);
+            
+            // Allow closing the modal by clicking the overlay
+            aboutModal.addEventListener('click', (e) => {
+                if (e.target === aboutModal) {
+                    closeAboutModal();
+                }
+            });
+
+            // 2. Start the application by loading domains and generating first address
+            const initialDomain = await fetchAvailableDomains();
+            if (initialDomain) {
+                await generateRandomAddress();
+            } else {
+                 currentEmailEl.textContent = 'API Error: Check console.';
+            }
+
+            // 3. Create icons after initial render
+            lucide.createIcons();
+        };
+
+    </script>
+</body>
+</html>
+
+
+
